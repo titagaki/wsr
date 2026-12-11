@@ -422,7 +422,7 @@ function buildEventChoices(colorKey){
                 title: isJa ? 'アイテム獲得' : 'Get Random Item',
                 desc: isJa ? '物質をランダムな道具に変換する' : 'Transmute matter into a tool.',
                 async apply(){
-                    const k = getValidRandomConsumable();
+                    const k = getValidRandomConsumable([], nextDropRandom);
                     if(k) {
                         gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                         markItemFresh(k);
@@ -499,7 +499,7 @@ function buildEventChoices(colorKey){
                 desc: isJa ? '深淵から道具を惹き寄せる' : 'Pull items from the void.',
                 async apply(){
                     for(let i = 0; i < 2; i++) {
-                        const k = getValidRandomConsumable();
+                        const k = getValidRandomConsumable([], nextDropRandom);
                         if(k) {
                             gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                             markItemFresh(k);
@@ -569,7 +569,7 @@ function buildEventChoices(colorKey){
                 title: isJa ? 'アイテム獲得' : 'Obtain Item',
                 desc: isJa ? '偶然の産物を見つける' : 'Find a lucky byproduct.',
                 async apply(){
-                    const k = getValidRandomConsumable();
+                    const k = getValidRandomConsumable([], nextDropRandom);
                     if(k) {
                         gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                         markItemFresh(k);
