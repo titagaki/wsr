@@ -241,8 +241,9 @@ const ITEM_REGISTRY = {
                const item = ITEM_REGISTRY[gift];
                return { success: true, msg: {ja:`${item.name.ja} を獲得`, en:`${item.name.en} Obtained`}, color: 'yellow' };
            }
-           gs.essence += 8;
-           return { success: false, msg: {ja:'所持数上限: ✨+8', en:'Max Capacity: ✨+8'}, color: 'rose' };
+           // 失敗扱いの購入は代金を取られず完売にもならない。ここでエッセンスを
+           // 返すと、所持数が上限の間は無料で何度でも増やせてしまう。
+           return { success: false, msg: {ja:'所持数上限：これ以上持てません', en:'Inventory full: nothing to gain'}, color: 'rose' };
        }
    },
    layer_swap: {id: 'layer_swap', type: 'consumable', behaviorType: 'target_effect', cost: 12, icon: '🔗', name: { en: 'Layer Swap', ja: '層交換' }, desc: { en: 'Swap top 2 layers.', ja: '上2つの層を入れ替え' },
