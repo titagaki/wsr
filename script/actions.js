@@ -499,8 +499,8 @@ async function handleCompletion(tubeIdx, colorKey) {
         showToast("Analysis! Goal+1", 'cyan');
     }
     if (colorKey === 'M' && hasPerk('pink_luck')) {
-        if(Math.random() < getPerkLevel('pink_luck') * 0.10){
-            const k = getValidRandomConsumable();
+        if(nextDropRandom() < getPerkLevel('pink_luck') * 0.10){
+            const k = getValidRandomConsumable([], nextDropRandom);
             if (k) {
                 gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                 markItemFresh(k);
@@ -942,6 +942,8 @@ function startNewRun() {
         abyssResidue: 0,
         erosionStats: {checks: 0, affected: 0, misfires: 0, lostItems: 0, essenceSpentOnProtection: 0},
         scoreTracking: newScoreTracking(),
+        dropSeed: Math.floor(Math.random() * 0x100000000),
+        dropRollIndex: 0,
         saveSchemaVersion: SAVE_SCHEMA_VERSION,
         runVersion: GAME_VERSION,
         turnCount: 0,
@@ -1191,6 +1193,7 @@ async function tryUndo(){
         overdriveGuards: typeof prev.overdriveGuards === 'number' ? prev.overdriveGuards : gameState.overdriveGuards,
         lastBossSourceIdx: prev.lastBossSourceIdx ?? gameState.lastBossSourceIdx,
         repeatedBossSourceCount: prev.repeatedBossSourceCount ?? gameState.repeatedBossSourceCount,
+        dropRollIndex: prev.dropRollIndex ?? gameState.dropRollIndex,
         pipetteMode: false,
         selectedIdx: null
     });
