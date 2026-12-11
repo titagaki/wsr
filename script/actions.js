@@ -285,6 +285,7 @@ async function finalizeItemAction(idx, colorHint) {
     gameState.busy = false; renderHUD(); renderBoard(); saveGame();
     const tube = gameState.tubes[idx];
     if (tube && isCompleteTube(tube)) { await handleCompletion(idx, tube[0] || colorHint); }
+    if (resolveBossBoardExhaustion()) renderHUD();
     if (checkLevelClear()) { onLevelClear(); }
     else scheduleStalemateCheck();
 }
@@ -384,6 +385,7 @@ async function tryPour(fromIdx, toIdx) {
     } finally {
         gameState.selectedIdx = null;
         gameState.busy = false;
+        if (gameState.hp > 0) resolveBossBoardExhaustion();
         renderHUD();
         renderBoard();
         if (gameState.hp <= 0) {
@@ -568,6 +570,7 @@ async function handleBossColorCompletion(tubeIdx, colorKey) {
             showFloatText(tubeIdx, currentLang === 'ja' ? '装甲に阻まれた' : 'BLOCKED', '#94a3b8');
         }
     }
+    resolveBossBoardExhaustion();
     renderHUD();
     renderBoard();
     saveGame();

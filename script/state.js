@@ -101,7 +101,12 @@ function loadGame() {
             startScreen.classList.add('hidden');
             renderHUD();
             renderBoard(true);
-            if (checkLevelClear()) {
+            if (resolveBossBoardExhaustion()) {
+                // 修正前に全色完成で詰んだセーブを救済する。報酬は通常の撃破と同じ経路で払う。
+                perkScreen.classList.add('hidden');
+                renderHUD();
+                onLevelClear();
+            } else if (checkLevelClear()) {
                 if (gameState.scoreTracking?.version === 0) gameState.scoreTracking.completedFloors = gameState.floor;
                 openPerkScreen(false);
             } else {
