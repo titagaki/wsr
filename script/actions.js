@@ -285,6 +285,7 @@ async function finalizeItemAction(idx, colorHint) {
     gameState.busy = false; renderHUD(); renderBoard(); saveGame();
     const tube = gameState.tubes[idx];
     if (tube && isCompleteTube(tube)) { await handleCompletion(idx, tube[0] || colorHint); }
+    if (resolveBossBoardExhaustion()) renderHUD();
     if (checkLevelClear()) { onLevelClear(); }
     else scheduleStalemateCheck();
 }
@@ -384,6 +385,7 @@ async function tryPour(fromIdx, toIdx) {
     } finally {
         gameState.selectedIdx = null;
         gameState.busy = false;
+        if (gameState.hp > 0) resolveBossBoardExhaustion();
         renderHUD();
         renderBoard();
         if (gameState.hp <= 0) {
@@ -499,8 +501,8 @@ async function handleCompletion(tubeIdx, colorKey) {
         showToast("Analysis! Goal+1", 'cyan');
     }
     if (colorKey === 'M' && hasPerk('pink_luck')) {
-        if(Math.random() < getPerkLevel('pink_luck') * 0.10){
-            const k = getValidRandomConsumable();
+        if(nextDropRandom() < getPerkLevel('pink_luck') * 0.10){
+            const k = getValidRandomConsumable([], nextDropRandom);
             if (k) {
                 gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                 markItemFresh(k);
@@ -568,6 +570,7 @@ async function handleBossColorCompletion(tubeIdx, colorKey) {
             showFloatText(tubeIdx, currentLang === 'ja' ? '装甲に阻まれた' : 'BLOCKED', '#94a3b8');
         }
     }
+    resolveBossBoardExhaustion();
     renderHUD();
     renderBoard();
     saveGame();
@@ -942,6 +945,8 @@ function startNewRun() {
         abyssResidue: 0,
         erosionStats: {checks: 0, affected: 0, misfires: 0, lostItems: 0, essenceSpentOnProtection: 0},
         scoreTracking: newScoreTracking(),
+        dropSeed: Math.floor(Math.random() * 0x100000000),
+        dropRollIndex: 0,
         saveSchemaVersion: SAVE_SCHEMA_VERSION,
         runVersion: GAME_VERSION,
         turnCount: 0,
@@ -1191,6 +1196,7 @@ async function tryUndo(){
         overdriveGuards: typeof prev.overdriveGuards === 'number' ? prev.overdriveGuards : gameState.overdriveGuards,
         lastBossSourceIdx: prev.lastBossSourceIdx ?? gameState.lastBossSourceIdx,
         repeatedBossSourceCount: prev.repeatedBossSourceCount ?? gameState.repeatedBossSourceCount,
+        dropRollIndex: prev.dropRollIndex ?? gameState.dropRollIndex,
         pipetteMode: false,
         selectedIdx: null
     });

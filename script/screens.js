@@ -3,13 +3,19 @@ let perkAdvancePending = false;
 let shopPurchasePending = false;
 let contractSelectionPending = false;
 
+// 全Perkが上限Lvに達すると候補が0件になる(25種 x Lv.4 = 101階層クリア時)。
+// その場合はPerkを選ばずに次階層へ進めるようにする。
+function hasNoPerkChoices() {
+    return Array.isArray(gameState.currentPerkChoices) && gameState.currentPerkChoices.length === 0;
+}
+
 function runAfterUiPaint(callback) {
     requestAnimationFrame(callback);
 }
 
 function updateContinueActionState() {
     if (!continueBtn) return;
-    const enabled = !!gameState.pendingPerkId && !perkAdvancePending && !shopPurchasePending;
+    const enabled = (!!gameState.pendingPerkId || hasNoPerkChoices()) && !perkAdvancePending && !shopPurchasePending;
     continueBtn.disabled = !enabled;
     continueBtn.classList.toggle('opacity-50', !enabled);
     continueBtn.classList.toggle('cursor-not-allowed', !enabled);
@@ -422,7 +428,7 @@ function buildEventChoices(colorKey){
                 title: isJa ? 'アイテム獲得' : 'Get Random Item',
                 desc: isJa ? '物質をランダムな道具に変換する' : 'Transmute matter into a tool.',
                 async apply(){
-                    const k = getValidRandomConsumable();
+                    const k = getValidRandomConsumable([], nextDropRandom);
                     if(k) {
                         gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                         markItemFresh(k);
@@ -499,7 +505,7 @@ function buildEventChoices(colorKey){
                 desc: isJa ? '深淵から道具を惹き寄せる' : 'Pull items from the void.',
                 async apply(){
                     for(let i = 0; i < 2; i++) {
-                        const k = getValidRandomConsumable();
+                        const k = getValidRandomConsumable([], nextDropRandom);
                         if(k) {
                             gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                             markItemFresh(k);
@@ -569,7 +575,7 @@ function buildEventChoices(colorKey){
                 title: isJa ? 'アイテム獲得' : 'Obtain Item',
                 desc: isJa ? '偶然の産物を見つける' : 'Find a lucky byproduct.',
                 async apply(){
-                    const k = getValidRandomConsumable();
+                    const k = getValidRandomConsumable([], nextDropRandom);
                     if(k) {
                         gameState.inventory[k] = (gameState.inventory[k] || 0) + 1;
                         markItemFresh(k);
@@ -958,7 +964,8 @@ function openPerkScreen(isDeath){
     continueBtn.style.display = 'block'; 
     continueBtn.textContent = t('continue');
     continueBtn.onclick = () => { 
-        if(!gameState.pendingPerkId) {
+        const noPerkChoices = hasNoPerkChoices();
+        if(!gameState.pendingPerkId && !noPerkChoices) {
             showToast(currentLang==='ja'?'スキルを選択してください':'Select a Mutation!', 'rose');
             return;
         }
@@ -970,7 +977,7 @@ function openPerkScreen(isDeath){
             try {
                 // nextFloor() persists the completed selection, avoiding a
                 // duplicate synchronous save in the same interaction.
-                acquirePerk(gameState.pendingPerkId, false);
+                if (gameState.pendingPerkId) acquirePerk(gameState.pendingPerkId, false);
                 perkScreen.classList.add('hidden');
                 const nextFloorNumber = gameState.floor + 1;
                 if (shouldOfferRouteContract(nextFloorNumber)) {
@@ -1006,6 +1013,12 @@ function openPerkScreen(isDeath){
     const perkFragment = document.createDocumentFragment();
     gameState.currentPerkChoices.forEach(p => perkFragment.appendChild(buildPerkCard(p)));
     perkCards.appendChild(perkFragment);
+    if (hasNoPerkChoices()) {
+        gameState.pendingPerkId = null;
+        perkCards.innerHTML = `<div class="glass-panel border border-white/10 p-3 text-center text-[12px] text-slate-300 leading-relaxed">${currentLang === 'ja'
+            ? '全スキルが最大レベルに到達しています。<br>そのまま次の階層へ進めます。'
+            : 'Every Mutation is at max level.<br>You can descend without choosing one.'}</div>`;
+    }
     refreshRerollUI();
     renderCurrentShopOffers();
     updateContinueActionState();

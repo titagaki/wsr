@@ -73,6 +73,29 @@ function bossAttackUsesTubeTarget(bs = gameState.bossState) {
     return true;
 }
 
+// ボス盤面に完成させられる色が残っていないか。アイテム未使用だと核3回の破壊に
+// 色完成が9回必要だが盤面は最大8色のため、全色完成＝撃破不能の詰みになっていた。
+function isBossBoardExhausted() {
+    if (!isBossActive() || gameState.bossState.pendingIntro) return false;
+    if (gameState.extractorHeldColor) return false;
+    const counts = getBoardCounts();
+    if (!gameState.tubes.some(t => t.length > 0)) return true;
+    return gameState.tubes.every(t => t.length === 0 || t.every(c => c === 'K') || isCompleteTube(t, counts));
+}
+// 残りの色が尽きたら核を崩壊させて撃破扱いにする。撃破した場合 true。
+function resolveBossBoardExhaustion() {
+    if (!isBossBoardExhausted()) return false;
+    const bs = gameState.bossState;
+    bs.hp = 0;
+    bs.coreOpen = false;
+    bs.defeated = true;
+    bs.sealedTubeIdx = null;
+    bs.sealTurns = 0;
+    bs.telegraphTubeIdx = null;
+    showToast(currentLang === 'ja' ? '全色完成：核が崩壊した！' : 'All colors complete: the core collapsed!', 'rose');
+    return true;
+}
+
 function getCurrentContract() {
     const active = gameState.routeContract;
     if (!active) return CONTRACT_DEFINITIONS.safe;
@@ -677,11 +700,23 @@ function acquirePerk(id, saveImmediately = true){
     renderHUD(); 
     if (saveImmediately) saveGame();
 }
-function getValidRandomConsumable(excludedIds = []) {
+function getValidRandomConsumable(excludedIds = [], rng = Math.random) {
     const excluded = new Set(excludedIds);
     const keys = Object.keys(ITEMS).filter(x => ITEMS[x].type === 'consumable');
     const available = keys.filter(k => !excluded.has(k) && (gameState.inventory[k] || 0) < INVENTORY_LIMIT);
-    return available.length > 0 ? pick(available) : null;
+    return available.length > 0 ? available[Math.floor(rng() * available.length)] : null;
+}
+// Undoで巻き戻せる場面(色完成時)のアイテム抽選用乱数。dropRollIndex は履歴と一緒に
+// 巻き戻るため、Undoしてやり直しても同じ結果になり、再抽選を繰り返せない。
+function nextDropRandom() {
+    if (!Number.isFinite(gameState.dropSeed)) gameState.dropSeed = Math.floor(Math.random() * 0x100000000);
+    if (!Number.isFinite(gameState.dropRollIndex)) gameState.dropRollIndex = 0;
+    let x = (gameState.dropSeed + Math.imul(gameState.dropRollIndex + 1, 0x9E3779B9)) >>> 0;
+    gameState.dropRollIndex++;
+    x = Math.imul(x ^ (x >>> 16), 0x85EBCA6B);
+    x = Math.imul(x ^ (x >>> 13), 0xC2B2AE35);
+    x ^= x >>> 16;
+    return (x >>> 0) / 0x100000000;
 }
 function generateShareText(){
     const perkList = Object.entries(gameState.perks || {})

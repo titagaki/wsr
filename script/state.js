@@ -89,6 +89,9 @@ function loadGame() {
             gameState.extractorHeldColor = null;
             if (!gameState.completedFlags) gameState.completedFlags = [];
             if (!gameState.temporaryInventory) gameState.temporaryInventory = {};
+            // 旧セーブには無い: Undo耐性のあるアイテム抽選用シード
+            if (!Number.isFinite(loadedState.dropSeed)) gameState.dropSeed = Math.floor(Math.random() * 0x100000000);
+            if (!Number.isFinite(loadedState.dropRollIndex)) gameState.dropRollIndex = 0;
             if (typeof gameState.bossState === 'undefined') gameState.bossState = null;
             if (gameState.floor % BOSS_INTERVAL === 0) {
                 gameState.bossState = Object.assign(createBossState(gameState.floor), gameState.bossState || {});
@@ -101,7 +104,12 @@ function loadGame() {
             startScreen.classList.add('hidden');
             renderHUD();
             renderBoard(true);
-            if (checkLevelClear()) {
+            if (resolveBossBoardExhaustion()) {
+                // 修正前に全色完成で詰んだセーブを救済する。報酬は通常の撃破と同じ経路で払う。
+                perkScreen.classList.add('hidden');
+                renderHUD();
+                onLevelClear();
+            } else if (checkLevelClear()) {
                 if (gameState.scoreTracking?.version === 0) gameState.scoreTracking.completedFloors = gameState.floor;
                 openPerkScreen(false);
             } else {
@@ -203,6 +211,8 @@ const gameState = {
     abyssResidue: 0,
     erosionStats: {checks: 0, affected: 0, misfires: 0, lostItems: 0, essenceSpentOnProtection: 0},
     scoreTracking: null,
+    dropSeed: Math.floor(Math.random() * 0x100000000),
+    dropRollIndex: 0,
 };
 function pushHistory(){
     gameState.history.push({
@@ -227,7 +237,8 @@ function pushHistory(){
         abyssAttention: gameState.abyssAttention,
         overdriveGuards: gameState.overdriveGuards,
         lastBossSourceIdx: gameState.lastBossSourceIdx,
-        repeatedBossSourceCount: gameState.repeatedBossSourceCount
+        repeatedBossSourceCount: gameState.repeatedBossSourceCount,
+        dropRollIndex: gameState.dropRollIndex
     });
     if (gameState.history.length > 50) gameState.history.shift();
 }
