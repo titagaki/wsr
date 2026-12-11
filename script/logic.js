@@ -73,6 +73,29 @@ function bossAttackUsesTubeTarget(bs = gameState.bossState) {
     return true;
 }
 
+// ボス盤面に完成させられる色が残っていないか。アイテム未使用だと核3回の破壊に
+// 色完成が9回必要だが盤面は最大8色のため、全色完成＝撃破不能の詰みになっていた。
+function isBossBoardExhausted() {
+    if (!isBossActive() || gameState.bossState.pendingIntro) return false;
+    if (gameState.extractorHeldColor) return false;
+    const counts = getBoardCounts();
+    if (!gameState.tubes.some(t => t.length > 0)) return true;
+    return gameState.tubes.every(t => t.length === 0 || t.every(c => c === 'K') || isCompleteTube(t, counts));
+}
+// 残りの色が尽きたら核を崩壊させて撃破扱いにする。撃破した場合 true。
+function resolveBossBoardExhaustion() {
+    if (!isBossBoardExhausted()) return false;
+    const bs = gameState.bossState;
+    bs.hp = 0;
+    bs.coreOpen = false;
+    bs.defeated = true;
+    bs.sealedTubeIdx = null;
+    bs.sealTurns = 0;
+    bs.telegraphTubeIdx = null;
+    showToast(currentLang === 'ja' ? '全色完成：核が崩壊した！' : 'All colors complete: the core collapsed!', 'rose');
+    return true;
+}
+
 function getCurrentContract() {
     const active = gameState.routeContract;
     if (!active) return CONTRACT_DEFINITIONS.safe;
